@@ -22,6 +22,7 @@ class MyApp extends StatelessWidget {
   }
 }
 
+// FIRST SCREEN
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
 
@@ -37,7 +38,7 @@ class _HomeScreenState extends State<HomeScreen> {
     {'subject': 'Networking', 'hours': 4, 'done': false},
   ];
 
-  // LOGIC: Calculate statistics
+  // Calculate statistics
 
   int get totalHours {
     return goals.fold(0, (sum, goal) => sum + (goal['hours'] as int));
@@ -51,25 +52,36 @@ class _HomeScreenState extends State<HomeScreen> {
     return goals.where((goal) => goal['done'] == false).length;
   }
 
+  // Toggle goal completion
   void toggleGoal(int index) {
     setState(() {
       goals[index]['done'] = !goals[index]['done'];
     });
   }
 
+  // Delete goal
   void deleteGoal(int index) {
     setState(() {
       goals.removeAt(index);
     });
   }
 
-  void addGoal() {
+  // Open AddGoalScreen and receive the new goal
+  Future<void> addGoal() async {
+
+    final newGoal = await Navigator.push<Map<String, dynamic>>(
+      context,
+      MaterialPageRoute(
+        builder: (context) => const AddGoalScreen(),
+      ),
+    );
+
+    // Ignore if user pressed back
+    if (newGoal == null) return;
+
+    // Add the returned goal to the list
     setState(() {
-      goals.add({
-        'subject': 'System & Information security',
-        'hours': 2,
-        'done': false,
-      });
+      goals.add(newGoal);
     });
   }
 
@@ -98,7 +110,7 @@ class _HomeScreenState extends State<HomeScreen> {
 
             const SizedBox(height: 10),
 
-            // CONNECTION: Display statistics
+            // Display statistics
             Row(
               children: [
                 Expanded(
@@ -168,11 +180,11 @@ class _HomeScreenState extends State<HomeScreen> {
                               '${goal['hours']} study hours',
                             ),
 
-                            // Done and Delete buttons
                             trailing: Row(
                               mainAxisSize: MainAxisSize.min,
                               children: [
 
+                                // Done Button
                                 ElevatedButton(
                                   onPressed: () {
                                     toggleGoal(index);
@@ -191,6 +203,7 @@ class _HomeScreenState extends State<HomeScreen> {
 
                                 const SizedBox(width: 8),
 
+                                // Delete Button
                                 ElevatedButton(
                                   child: const Text("Delete"),
                                   style: ElevatedButton.styleFrom(
@@ -215,6 +228,7 @@ class _HomeScreenState extends State<HomeScreen> {
         ),
       ),
 
+      // Open second screen
       floatingActionButton: FloatingActionButton(
         onPressed: addGoal,
         child: const Icon(Icons.add),
@@ -223,7 +237,147 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 }
 
-// Reusable statistics card
+// SECOND SCREEN: ADD GOAL
+class AddGoalScreen extends StatefulWidget {
+  const AddGoalScreen({super.key});
+
+  @override
+  State<AddGoalScreen> createState() => _AddGoalScreenState();
+}
+
+class _AddGoalScreenState extends State<AddGoalScreen> {
+
+  // Text controllers
+  final TextEditingController subjectController = TextEditingController();
+  final TextEditingController hoursController = TextEditingController();
+
+  // Error messages
+  String? subjectError;
+  String? hoursError;
+
+  // Validate and save goal
+  void saveGoal() {
+
+    final subject = subjectController.text.trim();
+    final hours = int.tryParse(hoursController.text.trim());
+
+    setState(() {
+      subjectError = subject.isEmpty
+          ? 'Subject cannot be empty'
+          : null;
+
+      hoursError = hours == null || hours <= 0
+          ? 'Enter a valid number greater than 0'
+          : null;
+    });
+
+    // Stop if validation fails
+    if (subjectError != null || hoursError != null) {
+      return;
+    }
+
+    // Create new goal
+    final newGoal = {
+      'subject': subject,
+      'hours': hours,
+      'done': false,
+    };
+
+    // Return goal to previous screen
+    Navigator.pop(context, newGoal);
+  }
+
+  // Dispose controllers
+  @override
+  void dispose() {
+    subjectController.dispose();
+    hoursController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('Add New Goal'),
+        backgroundColor: Colors.green,
+        foregroundColor: Colors.white,
+      ),
+
+      body: Padding(
+        padding: const EdgeInsets.all(16),
+
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+
+            const Text(
+              'Goal Subject',
+              style: TextStyle(
+                fontSize: 16,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+
+            const SizedBox(height: 8),
+
+            TextField(
+              controller: subjectController,
+              decoration: InputDecoration(
+                hintText: 'Enter subject name',
+                border: const OutlineInputBorder(),
+                errorText: subjectError,
+              ),
+            ),
+
+            const SizedBox(height: 20),
+
+            const Text(
+              'Study Hours',
+              style: TextStyle(
+                fontSize: 16,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+
+            const SizedBox(height: 8),
+
+            TextField(
+              controller: hoursController,
+              keyboardType: TextInputType.number,
+              decoration: InputDecoration(
+                hintText: 'Enter study hours',
+                border: const OutlineInputBorder(),
+                errorText: hoursError,
+              ),
+            ),
+
+            const SizedBox(height: 25),
+
+            // Save Button
+            SizedBox(
+              width: double.infinity,
+              child: ElevatedButton(
+                onPressed: saveGoal,
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: Colors.green,
+                  foregroundColor: Colors.white,
+                  padding: const EdgeInsets.all(15),
+                ),
+                child: const Text(
+                  'Save Goal',
+                  style: TextStyle(fontSize: 16),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+// REUSABLE STATISTICS CARD
 class StatCard extends StatelessWidget {
   final String title;
   final String value;
